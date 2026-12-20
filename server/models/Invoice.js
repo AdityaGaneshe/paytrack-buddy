@@ -20,7 +20,10 @@ const invoiceSchema = new mongoose.Schema(
       required: [true, 'Amount is required'],
       min: [0.01, 'Amount must be greater than 0'],
       max: [10000000, 'Amount is too large'],
-      set: (value) => Math.round(value * 100) / 100,
+      set: (value) => {
+        const number = Number(value);
+        return Number.isNaN(number) ? value : Math.round(number * 100) / 100;
+      },
     },
     issueDate: {
       type: Date,
@@ -66,11 +69,11 @@ invoiceSchema.pre('validate', function () {
 });
 
 // Overdue is calculated on read, not stored, so it never goes stale.
-// An invoice is overdue only after the end of its due date.
+// An invoice is overdue only after the end of its due date (UTC).
 invoiceSchema.virtual('displayStatus').get(function () {
   if (this.status === 'paid') return 'paid';
   const endOfDueDate = new Date(this.dueDate);
-  endOfDueDate.setHours(23, 59, 59, 999);
+  endOfDueDate.setUTCHours(23, 59, 59, 999);
   return endOfDueDate < new Date() ? 'overdue' : 'pending';
 });
 
