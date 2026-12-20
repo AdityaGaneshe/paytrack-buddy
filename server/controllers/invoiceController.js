@@ -2,12 +2,10 @@ const Invoice = require('../models/Invoice');
 const Client = require('../models/Client');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../middleware/asyncHandler');
+const { startOfTodayUTC } = require('../utils/dateUtils');
+const { TONES, buildReminder } = require('../utils/reminder');
 
-// Start of today in UTC; used to decide what counts as overdue
-const startOfTodayUTC = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-};
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const ensureClientExists = async (clientId) => {
   const client = await Client.findById(clientId);
@@ -96,6 +94,36 @@ const markAsPaid = asyncHandler(async (req, res) => {
   res.json(invoice);
 });
 
+// GET /api/invoices/:id/reminder?tone=friendly|firm
+const getReminder = asyncHandler(async (req, res) => {
+  const tone = req.query.tone || 'friendly';
+  if (!TONES.includes(tone)) throw new AppError('Tone must be friendly or firm', 400);
+
+  const invoice = await Invoice.findById(req.params.id).populate('client', 'name');
+  if (!invoice) throw new AppError('Invoice not found', 404);
+  if (invoice.displayStatus !== 'overdue') {
+    throw new AppError('Reminders can only be generated for overdue invoices', 400);
+  }
+
+  const due = invoice.dueDate;
+  const dueDay = Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate());
+  const daysOverdue = Math.max(
+    1,
+    Math.floor((startOfTodayUTC().getTime() - dueDay) / MS_PER_DAY)
+  );
+
+  const message = buildReminder({
+    tone,
+    clientName: invoice.client?.name ?? 'there',
+    invoiceNumber: invoice.invoiceNumber,
+    amount: invoice.amount,
+    dueDate: invoice.dueDate,
+    daysOverdue,
+  });
+
+  res.json({ invoiceNumber: invoice.invoiceNumber, daysOverdue, tone, message });
+});
+
 // DELETE /api/invoices/:id
 const deleteInvoice = asyncHandler(async (req, res) => {
   const invoice = await Invoice.findById(req.params.id);
@@ -111,5 +139,6 @@ module.exports = {
   createInvoice,
   updateInvoice,
   markAsPaid,
+  getReminder,
   deleteInvoice,
 };
