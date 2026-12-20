@@ -76,7 +76,12 @@ const updateInvoice = asyncHandler(async (req, res) => {
 
   if (client) await ensureClientExists(client);
 
-  invoice.set({ client, invoiceNumber, amount, issueDate, dueDate, notes });
+  const updates = { client, invoiceNumber, amount, issueDate, dueDate, notes };
+  Object.entries(updates).forEach(([field, value]) => {
+    if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+      invoice.set(field, value);
+    }
+  });
   await invoice.save(); // save() runs validators and the pre-validate hook
   await invoice.populate('client', 'name email');
   res.json(invoice);

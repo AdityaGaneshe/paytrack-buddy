@@ -59,6 +59,61 @@ describe('Invoice API', () => {
     expect(res.body.errors).toContain('Due date cannot be before issue date');
   });
 
+  test('allows equal issue and due dates', async () => {
+    const res = await createInvoice(client._id, {
+      issueDate: dateOffset(0),
+      dueDate: dateOffset(0),
+    });
+    expect(res.status).toBe(201);
+  });
+
+  test('keeps a due-date today invoice pending and one-day-old invoice overdue', async () => {
+    const today = await createInvoice(client._id, {
+      invoiceNumber: 'INV-TODAY',
+      issueDate: dateOffset(-1),
+      dueDate: dateOffset(0),
+    });
+    const yesterday = await createInvoice(client._id, {
+      invoiceNumber: 'INV-YESTERDAY',
+      issueDate: dateOffset(-5),
+      dueDate: dateOffset(-1),
+    });
+
+    expect(today.status).toBe(201);
+    expect(today.body.displayStatus).toBe('pending');
+    expect(yesterday.status).toBe(201);
+    expect(yesterday.body.displayStatus).toBe('overdue');
+  });
+
+  test('supports a partial update without clearing omitted fields', async () => {
+    const created = await createInvoice(client._id);
+    const res = await request(app)
+      .put(`/api/invoices/${created.body._id}`)
+      .send({ amount: 6000 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.amount).toBe(6000);
+    expect(res.body.invoiceNumber).toBe('INV-001');
+    expect(res.body.client._id).toBe(client._id);
+  });
+
+  test('rejects invalid dates and invalid or oversized amounts', async () => {
+    const invalidDate = await createInvoice(client._id, { dueDate: 'not-a-date' });
+    expect(invalidDate.status).toBe(400);
+
+    const invalidAmount = await createInvoice(client._id, {
+      invoiceNumber: 'INV-NON-NUMERIC',
+      amount: 'not-a-number',
+    });
+    expect(invalidAmount.status).toBe(400);
+
+    const oversizedAmount = await createInvoice(client._id, {
+      invoiceNumber: 'INV-OVERSIZED',
+      amount: 10000001,
+    });
+    expect(oversizedAmount.status).toBe(400);
+  });
+
   test('rejects a duplicate invoice number, ignoring case', async () => {
     await createInvoice(client._id, { invoiceNumber: 'INV-001' });
     const res = await createInvoice(client._id, { invoiceNumber: 'inv-001' });

@@ -70,4 +70,17 @@ describe('Client API', () => {
     const res = await request(app).delete(`/api/clients/${client._id}`);
     expect(res.status).toBe(409);
   });
+
+  test('returns 400 for malformed JSON', async () => {
+    const res = await request(app)
+      .post('/api/clients')
+      .set('Content-Type', 'application/json')
+      .send('{"name":');
+    expect(res.status).toBe(400);
+  });
+
+  test('returns 404 for an unknown route', async () => {
+    const res = await request(app).get('/api/unknown-route');
+    expect(res.status).toBe(404);
+  });
 });
