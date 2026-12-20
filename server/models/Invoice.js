@@ -33,12 +33,6 @@ const invoiceSchema = new mongoose.Schema(
       type: Date,
       required: [true, 'Due date is required'],
       index: true,
-      validate: {
-        validator: function (value) {
-          return value >= this.issueDate;
-        },
-        message: 'Due date cannot be before issue date',
-      },
     },
     status: {
       type: String,
@@ -58,8 +52,11 @@ const invoiceSchema = new mongoose.Schema(
   { timestamps: true, toJSON: { virtuals: true } }
 );
 
-// Keep paidDate consistent with status
+// Runs on every save: date check, and keeps paidDate consistent with status
 invoiceSchema.pre('validate', function () {
+  if (this.issueDate && this.dueDate && this.dueDate < this.issueDate) {
+    this.invalidate('dueDate', 'Due date cannot be before issue date');
+  }
   if (this.status === 'paid' && !this.paidDate) {
     this.paidDate = new Date();
   }
