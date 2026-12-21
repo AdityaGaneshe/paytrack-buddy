@@ -160,6 +160,16 @@ describe('Invoice API', () => {
     expect(res.status).toBe(400);
   });
 
+  test('handles concurrent payment requests atomically', async () => {
+    const created = await createInvoice(client._id);
+    const results = await Promise.all([
+      request(app).patch(`/api/invoices/${created.body._id}/pay`),
+      request(app).patch(`/api/invoices/${created.body._id}/pay`),
+    ]);
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 400]);
+  });
+
   test('rejects an unknown status filter', async () => {
     const res = await request(app).get('/api/invoices?status=xyz');
     expect(res.status).toBe(400);

@@ -59,13 +59,23 @@ function ReminderModal({ invoice, onClose }) {
         <div className="actions">
           <button
             className={`btn btn-small ${tone === 'friendly' ? 'btn-primary' : ''}`}
-            onClick={() => setTone('friendly')}
+            onClick={() => {
+              setReminder(null);
+              setError('');
+              setCopied(false);
+              setTone('friendly');
+            }}
           >
             Friendly
           </button>
           <button
             className={`btn btn-small ${tone === 'firm' ? 'btn-primary' : ''}`}
-            onClick={() => setTone('firm')}
+            onClick={() => {
+              setReminder(null);
+              setError('');
+              setCopied(false);
+              setTone('firm');
+            }}
           >
             Firm
           </button>

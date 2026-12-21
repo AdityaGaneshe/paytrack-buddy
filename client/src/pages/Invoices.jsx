@@ -49,7 +49,8 @@ function Invoices() {
   }, [status, clientFilter]);
 
   useEffect(() => {
-    loadInvoices();
+    const timer = setTimeout(loadInvoices, 0);
+    return () => clearTimeout(timer);
   }, [loadInvoices]);
 
   useEffect(() => {

@@ -2,6 +2,7 @@ const Client = require('../models/Client');
 const Invoice = require('../models/Invoice');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../middleware/asyncHandler');
+const { runExclusive } = require('../utils/mutex');
 
 // GET /api/clients
 const getClients = asyncHandler(async (req, res) => {
@@ -28,23 +29,28 @@ const updateClient = asyncHandler(async (req, res) => {
   const client = await Client.findById(req.params.id);
   if (!client) throw new AppError('Client not found', 404);
 
-  const { name, email, phone } = req.body;
-  client.set({ name, email, phone });
+  ['name', 'email', 'phone'].forEach((field) => {
+    if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+      client.set(field, req.body[field]);
+    }
+  });
   await client.save(); // save() runs the schema validators
   res.json(client);
 });
 
 // DELETE /api/clients/:id
 const deleteClient = asyncHandler(async (req, res) => {
-  const client = await Client.findById(req.params.id);
-  if (!client) throw new AppError('Client not found', 404);
+  await runExclusive(async () => {
+    const client = await Client.findById(req.params.id);
+    if (!client) throw new AppError('Client not found', 404);
 
-  const invoiceCount = await Invoice.countDocuments({ client: client._id });
-  if (invoiceCount > 0) {
-    throw new AppError('Cannot delete a client who has invoices', 409);
-  }
+    const invoiceCount = await Invoice.countDocuments({ client: client._id });
+    if (invoiceCount > 0) {
+      throw new AppError('Cannot delete a client who has invoices', 409);
+    }
 
-  await client.deleteOne();
+    await client.deleteOne();
+  });
   res.json({ message: 'Client deleted' });
 });
 

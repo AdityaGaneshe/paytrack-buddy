@@ -56,6 +56,18 @@ describe('Client API', () => {
     expect(res.body.name).toBe('Acme Corp');
   });
 
+  test('supports a partial client update without clearing omitted fields', async () => {
+    const client = await createClient();
+    const res = await request(app)
+      .put(`/api/clients/${client._id}`)
+      .send({ name: 'Acme Corp' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.name).toBe('Acme Corp');
+    expect(res.body.email).toBe('acme@example.com');
+    expect(res.body.phone).toBe('9876543210');
+  });
+
   test('deletes a client that has no invoices', async () => {
     const client = await createClient();
     const del = await request(app).delete(`/api/clients/${client._id}`);

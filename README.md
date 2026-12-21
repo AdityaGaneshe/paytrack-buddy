@@ -2,8 +2,6 @@
 
 PayTrack helps freelancers and small businesses track invoices, spot overdue payments, and recover money with ready-made reminder messages.
 
-**Demo video:** <your link>
-
 ## The problem
 
 Small businesses and freelancers often track invoices in notebooks, spreadsheets or chats. They forget who has paid, miss due dates, and feel awkward chasing money. Late payments hurt cash flow.
@@ -25,17 +23,21 @@ PayTrack keeps clients and invoices in one place. It flags an invoice as overdue
 
 ## Screenshots
 
-| Dashboard | Invoices with filter |
+| Dashboard | Invoices |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Invoices](docs/screenshots/invoices.png) |
+| ![Dashboard](images/1.png) | ![Invoices](images/2.png) |
 
-| Validation error | Reminder |
+| Clients | Add client |
 |---|---|
-| ![Validation](docs/screenshots/validation.png) | ![Reminder](docs/screenshots/reminder.png) |
+| ![Clients](images/3.png) | ![Add client form](images/4.png) |
 
-| Clients | Tests passing |
+| Pending invoices | Overdue invoices |
 |---|---|
-| ![Clients](docs/screenshots/clients.png) | ![Tests](docs/screenshots/tests.png) |
+| ![Pending invoices](images/5.png) | ![Overdue invoices](images/6.png) |
+
+| Client list |
+|---|
+| ![Client list](images/7.png) |
 
 ## Technologies
 

@@ -27,7 +27,8 @@ function Clients() {
   }, []);
 
   useEffect(() => {
-    loadClients();
+    const timer = setTimeout(loadClients, 0);
+    return () => clearTimeout(timer);
   }, [loadClients]);
 
   const openAdd = () => {

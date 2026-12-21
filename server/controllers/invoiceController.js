@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const asyncHandler = require('../middleware/asyncHandler');
 const { startOfTodayUTC } = require('../utils/dateUtils');
 const { TONES, buildReminder } = require('../utils/reminder');
+const { runExclusive } = require('../utils/mutex');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -53,15 +54,17 @@ const getInvoiceById = asyncHandler(async (req, res) => {
 const createInvoice = asyncHandler(async (req, res) => {
   const { client, invoiceNumber, amount, issueDate, dueDate, notes } = req.body;
 
-  if (client) await ensureClientExists(client);
+  const invoice = await runExclusive(async () => {
+    if (client) await ensureClientExists(client);
 
-  const invoice = await Invoice.create({
-    client,
-    invoiceNumber,
-    amount,
-    issueDate,
-    dueDate,
-    notes,
+    return Invoice.create({
+      client,
+      invoiceNumber,
+      amount,
+      issueDate,
+      dueDate,
+      notes,
+    });
   });
   await invoice.populate('client', 'name email');
   res.status(201).json(invoice);
@@ -89,12 +92,18 @@ const updateInvoice = asyncHandler(async (req, res) => {
 
 // PATCH /api/invoices/:id/pay
 const markAsPaid = asyncHandler(async (req, res) => {
-  const invoice = await Invoice.findById(req.params.id);
-  if (!invoice) throw new AppError('Invoice not found', 404);
-  if (invoice.status === 'paid') throw new AppError('Invoice is already paid', 400);
+  let invoice = await Invoice.findOneAndUpdate(
+    { _id: req.params.id, status: 'pending' },
+    { $set: { status: 'paid', paidDate: new Date() } },
+    { returnDocument: 'after', runValidators: true }
+  );
 
-  invoice.status = 'paid'; // the hook fills in paidDate
-  await invoice.save();
+  if (!invoice) {
+    const existing = await Invoice.findById(req.params.id);
+    if (!existing) throw new AppError('Invoice not found', 404);
+    throw new AppError('Invoice is already paid', 400);
+  }
+
   await invoice.populate('client', 'name email');
   res.json(invoice);
 });
