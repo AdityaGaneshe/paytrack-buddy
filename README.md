@@ -170,22 +170,16 @@ I used the Code0 VS Code extension as a reviewer and assistant, not as the autho
 - **What I verified:** I sorted the issues by whether they apply to this app. I checked the accepted fixes against the Mongoose docs and tested them, for example by creating an invoice with an amount of `12.3456` and confirming it was stored as `12.35`.
 - **Outcome:** I applied about <number> changes: invoice-number normalisation, amount rounding and a maximum, indexes, a unique email, and an end-of-day overdue rule. I rejected multi-tenancy, status transitions and strict email and phone rules as out of scope. A second review mostly repeated the first; I applied only two fixes (a safer amount setter, and UTC for the overdue check).
 
-**2. <Second task, for example: reviewing the error handling and controllers>**
-- **Asked:** <...>
-- **How it helped:** <...>
-- **What I verified:** <...>
-- **Outcome:** <...>
-
-**3. Finding gaps in the test suite**
+**2. Finding gaps in the test suite**
 - **Asked:** what important cases the tests do not cover.
 - **How it helped:** it listed about <number> candidate cases.
 - **What I verified:** I checked each against how the app works. Many cannot happen through the API (clients cannot send `status` or `paidDate`) or do not apply (all updates use `save()`, all dates are UTC).
 - **Outcome:** I added <number> tests for date boundaries, input validation, partial updates and error handling. <say whether any failed and what you fixed>.
 
-**4. <Optional: reviewing React components>**
+**3. <Optional: reviewing React components>**
 - ...
 
-**5. <Optional>**
+**4. <Optional>**
 - ...
 
 ## Known limitations
